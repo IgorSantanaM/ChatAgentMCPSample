@@ -9,10 +9,8 @@
 
   <ItemGroup>
     <Folder Include="Abstractions\" />
-    <Folder Include="Configuration\" />
     <Folder Include="Dtos\" />
     <Folder Include="Agent\" />
-    <Folder Include="Mcp\" />
     <Folder Include="DependencyInjection\" />
   </ItemGroup>
 
