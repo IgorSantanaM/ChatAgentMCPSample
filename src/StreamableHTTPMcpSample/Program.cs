@@ -18,8 +18,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("McpToolsScope", policy =>
-         policy.RequireScope("mcp.tools").RequireAuthenticatedUser());
+    options.AddPolicy("McpToolsReadScope", policy =>
+         policy.RequireScope("mcp.tools.read").RequireAuthenticatedUser());
+
+    options.AddPolicy("McpToolsWriteScope", policy =>
+         policy.RequireScope("mcp.tools.write").RequireAuthenticatedUser());
 });
 
 builder.Services
@@ -34,6 +37,5 @@ app.Urls.Add($"http://+{port}");
 
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapMcp("/mcp").RequireAuthorization(policyNames: "McpToolsScope");
-
+app.MapMcp("/mcp");
 app.Run();
