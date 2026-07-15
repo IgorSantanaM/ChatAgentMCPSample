@@ -1,8 +1,10 @@
-﻿using Azure.Data.Tables;
+﻿using Azure;
+using Azure.Data.Tables;
 using Microsoft.Extensions.Options;
 using StreamableHTTPMcpSample.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace StreamableHTTPMcpSample.Storage
@@ -18,39 +20,69 @@ namespace StreamableHTTPMcpSample.Storage
             _tableClient = CreateTableClient();
         }
 
-
-        public async Task AddTodoAsync(string text)
+        public async Task<TodoEntity> AddTodoAsync(string text)
         {
-            var todo = new TodoEntity
+            var todoEntity = new TodoEntity
             {
-               PartitionKey = "default",    
-               RowKey = Guid.NewGuid().ToString(),
-               Text = text,
-               CratedUtc = DateTimeOffset.UtcNow
+                PartitionKey = "Todo",
+                RowKey = Guid.NewGuid().ToString(),
+                Text = text,
+                CreatedUtc = DateTimeOffset.UtcNow,
+                Status = TodoStatus.Pending,
+                Priority = 0
             };
+            await _tableClient.AddEntityAsync(todoEntity);
+            return todoEntity;
+        }
 
-            await _tableClient.AddEntityAsync(todo);
+        public async Task<TodoEntity?> GetTodoAsync(string id)
+        {
+            try
+            {
+                var response = await _tableClient.GetEntityAsync<TodoEntity>("Todo", id);
+                return response.Value;
+            }
+            catch (RequestFailedException ex) when (ex.Status == 404)
+            {
+                return null;
+            }
+        }
+
+        public async Task<bool> DeleteTodoAsync(string todoId)
+        {
+            try
+            {
+                await _tableClient.DeleteEntityAsync("Todo", todoId);
+                return true;
+            }
+            catch (RequestFailedException ex) when (ex.Status == 404)
+            {
+                return false;
+            }
+        }
+
+        public async Task<TodoEntity> CompleteTodoAsync(string todoId)
+        {
+            var todoEntity = await GetTodoAsync(todoId);
+            if (todoEntity == null)
+            {
+                throw new InvalidOperationException($"Todo item with ID '{todoId}' not found.");
+            }
+            todoEntity.Status = TodoStatus.Completed;
+            await _tableClient.UpdateEntityAsync(todoEntity, todoEntity.ETag, TableUpdateMode.Replace);
+            return todoEntity;
         }
 
         public async Task<IList<TodoEntity>> ListTodosAsync()
         {
-            var result = new List<TodoEntity>();
-
-            await foreach(var todo in _tableClient.QueryAsync<TodoEntity>(t => t.PartitionKey == "default"))
+            var todos = new List<TodoEntity>();
+            await foreach (var todo in _tableClient.QueryAsync<TodoEntity>(filter: $"PartitionKey eq 'Todo'"))
             {
-                result.Add(todo);
+                todos.Add(todo);
             }
-
-            return result
-                .OrderBy(t => t.CratedUtc)
-                .ToList();
-
+            return todos;
         }
-        
-        public async Task DeleteTodoAsync(string rowKey)
-        {
-            await _tableClient.DeleteEntityAsync("default", rowKey);
-        }
+
 
         private TableClient CreateTableClient()
         {

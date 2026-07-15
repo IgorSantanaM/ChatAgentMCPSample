@@ -18,27 +18,22 @@ namespace StreamableHTTPMcpSample.Tools
             _storageClient = storageClient; 
         }
 
-        [Authorize("McpToolsWriteScope")]
-        [McpServerTool, Description("Adds a new todo item to the list.")]
-        public async Task AddTodoAsync([Description("The text of the todo item")] string text)
+        [McpServerTool, Description("Adds a new todo item to the list. Returns the created todo item.")]
+        public async Task<TodoEntity> AddTodo([Description("Text of the todo item.")]string text)
         {
-            await _storageClient.AddTodoAsync(text);
+            return await _storageClient.AddTodoAsync(text);
         }
 
-        [Authorize("McpToolsReadScope")]
-        [McpServerTool, Description("Lists all todo items.")]
-        public async Task<IList<TodoEntity>> ListTodosAsync()
+        [McpServerTool, Description("You can use this to get a specific todo item by its IDs")]
+        public async Task<TodoEntity?> GetTodo([Description("ID of the todo item.")]string id)
         {
-            return await _storageClient.ListTodosAsync();
+            return await _storageClient.GetTodoAsync(id);
         }
 
-        [Authorize("McpToolsWriteScope")]
-        [McpServerTool, Description("Deletes a todo item by its RowKey.")]
-        public async Task DeleteTodoAsync([Description("The RowKey of the todo item to delete")] string rowKey)
+        [McpServerTool, Description("Deletes a todo item by its ID. Returns true if the item was deleted, false if it was not found.")]
+        public async Task<bool> DeleteTodo([Description("ID of the todo item.")]string todoId)
         {
-            await _storageClient.DeleteTodoAsync(rowKey);
+            return await _storageClient.DeleteTodoAsync(todoId);
         }
-
-
     }
 }
